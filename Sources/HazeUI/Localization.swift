@@ -74,7 +74,7 @@ public final class LanguageManager: ObservableObject {
         "Off": "关闭",
 
         // About tab
-        "Version 1.0.0": "版本 1.0.0",
+        "Version 1.1.0": "版本 1.1.0",
         "Dim inactive monitors for distraction-free focus.": "调暗非激活显示器，专注当前屏幕。"
     ]
 }
