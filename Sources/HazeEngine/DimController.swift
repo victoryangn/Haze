@@ -46,7 +46,10 @@ public final class DimOverlayWindow: NSWindow, OverlayWindowProtocol {
             defer: false
         )
 
-        self.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue - 1)
+        // Must sit above the menu bar (mainMenu = 24, statusBar = 25, incl. status items)
+        // so the overlay also dims the menu bar strip of an inactive display.
+        // Clicks still pass through (ignoresMouseEvents = true).
+        self.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         self.backgroundColor = .black
         self.alphaValue = 0
         self.isOpaque = false

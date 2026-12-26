@@ -39,6 +39,8 @@ public final class InactivityMonitor {
                     isIdle = false
                     onIdleChanged?(false)
                 }
+            } else if timer == nil {
+                start()
             }
         }
     }

@@ -46,6 +46,7 @@ public final class HazeViewModel: ObservableObject {
 
     private var hotkey: GlobalHotkey?
     private var cancellables: Set<AnyCancellable> = []
+    private var defaultsObserver: NSObjectProtocol?
     private var isRunning = false
 
     public init(settings: HazeSettings = .shared, displayProvider: DisplayProviding? = nil) {
@@ -148,13 +149,31 @@ public final class HazeViewModel: ObservableObject {
                 guard let self = self else { return }
                 // Defer so the @AppStorage value is committed before we read it.
                 DispatchQueue.main.async {
-                    self.focusTracker.dimmingDelay = self.settings.delay
-                    self.inactivityMonitor.timeout = self.settings.inactivityTimeout * 60
-                    self.syncLoginItem()
-                    self.applyDimming()
+                    self.applyCurrentSettings()
                 }
             }
             .store(in: &cancellables)
+
+        // `@AppStorage` properties on an ObservableObject do not emit objectWillChange
+        // when written (e.g. from a SwiftUI Slider/Toggle). UserDefaults.didChangeNotification
+        // covers in-process writes so Delay / Fade / Dim built-in take effect immediately.
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.applyCurrentSettings()
+        }
+    }
+
+    /// Push latest settings into the engine + re-apply dimming.
+    private func applyCurrentSettings() {
+        guard isRunning else { return }
+        focusTracker.dimmingDelay = settings.delay
+        inactivityMonitor.timeout = settings.inactivityTimeout * 60
+        dimController.animationDuration = settings.fadeDuration
+        syncLoginItem()
+        applyDimming()
     }
 
     /// Keep the system login-item registration in sync with the preference,
@@ -191,6 +210,9 @@ public final class HazeViewModel: ObservableObject {
     }
 
     deinit {
+        if let observer = defaultsObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         stop()
     }
 }
