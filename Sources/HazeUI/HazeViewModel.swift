@@ -73,6 +73,7 @@ public final class HazeViewModel: ObservableObject {
 
         wireCallbacks()
         observeSettings()
+        updateMenuBarVisibility()
     }
 
     // MARK: - Lifecycle
@@ -125,6 +126,7 @@ public final class HazeViewModel: ObservableObject {
         displayMonitor.onDisplaysChanged = { [weak self] in
             guard let self = self else { return }
             self.displays = self.displayMonitor.displays
+            self.updateMenuBarVisibility()
             self.applyDimming()
         }
 
@@ -168,6 +170,18 @@ public final class HazeViewModel: ObservableObject {
         }
     }
 
+    /// Show the menu bar extra always, or only while an external (non built-in)
+    /// display is connected (like MonitorControl's "Only when external display is present").
+    func updateMenuBarVisibility() {
+        let shouldShow = MenuBarVisibility.shouldShow(
+            showOnlyWithExternal: settings.showOnlyWithExternal,
+            displays: displays
+        )
+        if MenuBarVisibility.shared.isInserted != shouldShow {
+            MenuBarVisibility.shared.isInserted = shouldShow
+        }
+    }
+
     /// Push latest settings into the engine + re-apply dimming.
     private func applyCurrentSettings() {
         guard isRunning else { return }
@@ -175,6 +189,7 @@ public final class HazeViewModel: ObservableObject {
         inactivityMonitor.timeout = settings.inactivityTimeout * 60
         dimController.animationDuration = settings.fadeDuration
         syncLoginItem()
+        updateMenuBarVisibility()
         applyDimming()
     }
 

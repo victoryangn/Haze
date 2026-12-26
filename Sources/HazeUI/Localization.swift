@@ -64,6 +64,7 @@ public final class LanguageManager: ObservableObject {
         "Default Delay": "默认延迟",
         "Global Hotkey": "全局快捷键",
         "Press Cmd+Shift+D to toggle dimming": "按 Cmd+Shift+D 开关调暗",
+        "Show icon only with external display": "仅连接外接显示器时显示菜单栏图标",
 
         // Displays tab
         "No displays detected.": "未检测到显示器。",

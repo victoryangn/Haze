@@ -141,6 +141,38 @@ final class HazeUITests: XCTestCase {
         XCTAssertEqual(policy.opacity(for: external, isActive: false) ?? 0, 0.85, accuracy: 0.01)
     }
 
+    func test_menuBarVisibility_shouldShow() {
+        let builtIn = DisplayInfo(id: 1, frame: .zero, name: "Built-in", isBuiltIn: true)
+        let external = DisplayInfo(id: 2, frame: .zero, name: "External", isBuiltIn: false)
+
+        // Setting off -> always show, even with only the built-in display.
+        XCTAssertTrue(MenuBarVisibility.shouldShow(showOnlyWithExternal: false, displays: [builtIn]))
+        // Setting on -> hide when no external display is connected.
+        XCTAssertFalse(MenuBarVisibility.shouldShow(showOnlyWithExternal: true, displays: [builtIn]))
+        // Setting on -> show again as soon as an external display is present.
+        XCTAssertTrue(MenuBarVisibility.shouldShow(showOnlyWithExternal: true, displays: [builtIn, external]))
+    }
+
+    func test_menuBarVisibility_followsDisplays() {
+        let settings = HazeSettings()
+        settings.showOnlyWithExternal = true
+        let provider = MockDisplayProvider()
+        provider.displays = [DisplayInfo(id: 1, frame: .zero, name: "Main", isBuiltIn: true)]
+        let viewModel = HazeViewModel(settings: settings, displayProvider: provider)
+        XCTAssertFalse(MenuBarVisibility.shared.isInserted, "Hidden while only the built-in display is connected")
+
+        provider.displays = [
+            DisplayInfo(id: 1, frame: .zero, name: "Main", isBuiltIn: true),
+            DisplayInfo(id: 2, frame: .zero, name: "External", isBuiltIn: false)
+        ]
+        viewModel.displayMonitor.refresh()
+        XCTAssertTrue(MenuBarVisibility.shared.isInserted, "Shown once an external display is connected")
+
+        settings.showOnlyWithExternal = false
+        viewModel.updateMenuBarVisibility()
+        XCTAssertTrue(MenuBarVisibility.shared.isInserted)
+    }
+
     func test_policy_allows_full_black_and_zero() {
         let settings = HazeSettings()
         settings.dimBuiltIn = true

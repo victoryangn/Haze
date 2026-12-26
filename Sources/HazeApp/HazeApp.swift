@@ -6,9 +6,10 @@ import HazeUI
 @main
 struct HazeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var menuBarVisibility = MenuBarVisibility.shared
 
     var body: some Scene {
-        MenuBarExtra {
+        MenuBarExtra(isInserted: $menuBarVisibility.isInserted) {
             MenuBarView(viewModel: appDelegate.viewModel)
         } label: {
             Image(systemName: "circle.lefthalf.filled")

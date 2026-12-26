@@ -48,6 +48,8 @@ struct GeneralTab: View {
         Form {
             Toggle(lang.t("Launch at login"), isOn: $settings.launchAtLogin)
 
+            Toggle(lang.t("Show icon only with external display"), isOn: $settings.showOnlyWithExternal)
+
             HStack {
                 Text(lang.t("Language"))
                 Spacer()

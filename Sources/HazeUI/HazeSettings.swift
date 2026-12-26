@@ -13,6 +13,7 @@ public final class HazeSettings: ObservableObject {
     @AppStorage("haze.dimBuiltIn") public var dimBuiltIn: Bool = false
     @AppStorage("haze.launchAtLogin") public var launchAtLogin: Bool = false
     @AppStorage("haze.inactivityTimeout") public var inactivityTimeout: Double = 0.0
+    @AppStorage("haze.showOnlyWithExternal") public var showOnlyWithExternal: Bool = false
 
     // MARK: - Per-Display Overrides
 
