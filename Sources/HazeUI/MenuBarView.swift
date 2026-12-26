@@ -60,6 +60,17 @@ public struct MenuBarView: View {
                     .foregroundColor(.secondary)
             }
 
+            // Fade duration slider
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Fade Duration")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                Slider(value: $settings.fadeDuration, in: 0.1...2.0, step: 0.05)
+                Text(String(format: "%.2fs", settings.fadeDuration))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
             Divider()
 
             // Dim built-in display toggle

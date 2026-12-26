@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import AppKit
+import QuartzCore
 
 // MARK: - Overlay Window Protocol
 
@@ -72,6 +73,7 @@ public final class DimOverlayWindow: NSWindow, OverlayWindowProtocol {
         orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
             context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             self.animator().alphaValue = opacity
         }
     }
@@ -80,6 +82,7 @@ public final class DimOverlayWindow: NSWindow, OverlayWindowProtocol {
         currentOpacity = 0
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             self.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             self?.orderOut(nil)
@@ -146,7 +149,7 @@ public final class DimController {
         displayProvider: DisplayProviding,
         overlayFactory: OverlayWindowFactory? = nil,
         opacity: CGFloat = 0.5,
-        animationDuration: TimeInterval = 0.2
+        animationDuration: TimeInterval = 0.5
     ) {
         self.displayProvider = displayProvider
         self.overlayFactory = overlayFactory ?? SystemOverlayFactory()

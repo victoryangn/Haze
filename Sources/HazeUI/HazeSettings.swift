@@ -9,6 +9,7 @@ public final class HazeSettings: ObservableObject {
     @AppStorage("haze.enabled") public var isEnabled: Bool = false
     @AppStorage("haze.dimLevel") public var dimLevel: Double = 0.5
     @AppStorage("haze.delay") public var delay: Double = 0.5
+    @AppStorage("haze.fadeDuration") public var fadeDuration: Double = 0.5
     @AppStorage("haze.dimBuiltIn") public var dimBuiltIn: Bool = false
     @AppStorage("haze.launchAtLogin") public var launchAtLogin: Bool = false
     @AppStorage("haze.inactivityTimeout") public var inactivityTimeout: Double = 0.0

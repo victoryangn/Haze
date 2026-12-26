@@ -59,7 +59,8 @@ public final class HazeViewModel: ObservableObject {
         )
         self.dimController = DimController(
             displayProvider: provider,
-            opacity: CGFloat(settings.dimLevel)
+            opacity: CGFloat(settings.dimLevel),
+            animationDuration: settings.fadeDuration
         )
         self.inactivityMonitor = InactivityMonitor(
             timeout: settings.inactivityTimeout * 60
@@ -177,6 +178,7 @@ public final class HazeViewModel: ObservableObject {
     /// Single funnel that pushes the current settings + state into the controller.
     private func applyDimming() {
         guard isRunning else { return }
+        dimController.animationDuration = settings.fadeDuration
         if settings.isEnabled {
             dimController.policy = HazeSettingsDimPolicy(
                 settings: settings,

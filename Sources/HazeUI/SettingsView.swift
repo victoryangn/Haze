@@ -70,6 +70,17 @@ struct GeneralTab: View {
                 }
             }
 
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Fade Duration")
+                    .font(.subheadline)
+                HStack {
+                    Slider(value: $settings.fadeDuration, in: 0.1...2.0, step: 0.05)
+                    Text(String(format: "%.2fs", settings.fadeDuration))
+                        .monospacedDigit()
+                        .frame(width: 40, alignment: .trailing)
+                }
+            }
+
             Divider()
 
             VStack(alignment: .leading, spacing: 4) {
