@@ -32,10 +32,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Menu-bar agent: never show a Dock icon even if launched as a bare binary.
         NSApp.setActivationPolicy(.accessory)
 
-        // Request Accessibility on first launch so window-focus tracking works.
-        if !AccessibilityPermission.isTrusted {
-            AccessibilityPermission.requestAccess()
-        }
+        // Fork note: do NOT auto-request Accessibility here.
+        // FocusTracker now polls the cursor (4 Hz) so focus tracking works without any
+        // TCC permission, and re-prompting on every ad-hoc rebuild (new cdhash => the
+        // old grant no longer matches) is noisy. Grant Accessibility manually in
+        // System Settings only if you want the AX frontmost-window fallback.
+        NSLog("HazeDebug: launch trusted=%@", AccessibilityPermission.isTrusted ? "true" : "false")
 
         viewModel.start()
     }
