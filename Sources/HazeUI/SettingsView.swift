@@ -246,7 +246,7 @@ struct AboutTab: View {
             Text("Haze")
                 .font(.title)
                 .fontWeight(.bold)
-            Text(lang.t("Version 1.3.2"))
+            Text(lang.t("Version 1.3.3"))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
             Text(lang.t("Dim inactive monitors for distraction-free focus."))

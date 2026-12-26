@@ -38,7 +38,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func handleOpenApplicationEvent(_ event: NSAppleEventDescriptor, withReplyEvent replyEvent: NSAppleEventDescriptor) {
-        NSLog("HazeDebug: openApplication AppleEvent iconInserted=%d", MenuBarVisibility.shared.isInserted ? 1 : 0)
+        // macOS sends every launch an "open application" Apple event. A launch-at-login
+        // launch is flagged with keyAEPropData == keyAELaunchedAsLogInItem (AERegistry.h);
+        // in that case stay silent (no Settings window) even if the menu bar icon is hidden
+        // because no external display is connected.
+        let launchedAsLoginItem = event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        NSLog("HazeDebug: openApplication AppleEvent iconInserted=%d loginItem=%d", MenuBarVisibility.shared.isInserted ? 1 : 0, launchedAsLoginItem ? 1 : 0)
+        if launchedAsLoginItem {
+            return
+        }
         if !MenuBarVisibility.shared.isInserted {
             showSettingsWindow()
         }

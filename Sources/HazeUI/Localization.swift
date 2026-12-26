@@ -76,7 +76,7 @@ public final class LanguageManager: ObservableObject {
         "Off": "关闭",
 
         // About tab
-        "Version 1.3.2": "版本 1.3.2",
+        "Version 1.3.3": "版本 1.3.3",
 
         // Dim presets
         "Black": "全黑",
