@@ -43,6 +43,11 @@ public final class HazeSettings: ObservableObject {
         displayDimLevel[String(displayID)]
     }
 
+    /// Clear all per-display dim overrides so the global dim level / preset applies everywhere.
+    public func clearPerDisplayDimLevels() {
+        displayDimLevel.removeAll()
+    }
+
     public func setDimLevel(_ displayID: UInt32, level: Double) {
         displayDimLevel[String(displayID)] = level
     }
@@ -73,5 +78,26 @@ public final class HazeSettings: ObservableObject {
            let decoded = try? JSONDecoder().decode([String: Double].self, from: data) {
             displayDimLevel = decoded
         }
+    }
+}
+
+
+/// Named dimming presets shown as a compact picker in the menu bar and Settings.
+/// Level = overlay opacity: 1.0 = fully black, 0.0 = no dimming.
+public struct DimPreset: Equatable {
+    public let key: String
+    public let level: Double
+
+    public static let all: [DimPreset] = [
+        DimPreset(key: "Black", level: 1.0),
+        DimPreset(key: "Dark", level: 0.75),
+        DimPreset(key: "Medium", level: 0.5),
+        DimPreset(key: "Light", level: 0.25),
+        DimPreset(key: "Bright", level: 0.0)
+    ]
+
+    /// Nearest preset level for an arbitrary slider value (keeps Picker selection valid).
+    public static func nearest(to level: Double) -> Double {
+        all.min { abs($0.level - level) < abs($1.level - level) }?.level ?? level
     }
 }

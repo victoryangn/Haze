@@ -28,7 +28,9 @@ struct HazeSettingsDimPolicy: DimPolicy {
         guard settings.isDisplayEnabled(display.id) else { return nil }
 
         let level = settings.dimLevelForDisplay(display.id) ?? settings.dimLevel
-        return CGFloat(min(max(level, 0.1), 0.9))
+        // 0 means "not dimmed at all"; 1.0 means a fully black overlay.
+        if level <= 0.001 { return nil }
+        return CGFloat(min(max(level, 0.0), 1.0))
     }
 }
 

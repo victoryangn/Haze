@@ -41,11 +41,24 @@ public struct MenuBarView: View {
                     Slider(value: Binding(
                         get: { settings.dimLevel },
                         set: { viewModel.setDimLevel($0) }
-                    ), in: 0.1...0.9, step: 0.05)
+                    ), in: 0.0...1.0, step: 0.05)
                     Image(systemName: "moon.fill")
                         .foregroundColor(.secondary)
                 }
-                Text("\(Int(settings.dimLevel * 100))%")
+                Picker("", selection: Binding(
+                    get: { DimPreset.nearest(to: settings.dimLevel) },
+                    set: { level in
+                        settings.clearPerDisplayDimLevels()
+                        viewModel.setDimLevel(level)
+                    }
+                )) {
+                    ForEach(DimPreset.all, id: \.level) { preset in
+                        Text(lang.t(preset.key)).tag(preset.level)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                Text("\(Int((settings.dimLevel * 100).rounded()))%")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

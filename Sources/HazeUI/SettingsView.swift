@@ -67,11 +67,24 @@ struct GeneralTab: View {
                 Text(lang.t("Default Dim Level"))
                     .font(.subheadline)
                 HStack {
-                    Slider(value: $settings.dimLevel, in: 0.1...0.9, step: 0.05)
-                    Text("\(Int(settings.dimLevel * 100))%")
+                    Slider(value: $settings.dimLevel, in: 0.0...1.0, step: 0.05)
+                    Text("\(Int((settings.dimLevel * 100).rounded()))%")
                         .monospacedDigit()
                         .frame(width: 40, alignment: .trailing)
                 }
+                Picker("", selection: Binding(
+                    get: { DimPreset.nearest(to: settings.dimLevel) },
+                    set: { level in
+                        settings.clearPerDisplayDimLevels()
+                        settings.dimLevel = level
+                    }
+                )) {
+                    ForEach(DimPreset.all, id: \.level) { preset in
+                        Text(lang.t(preset.key)).tag(preset.level)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -170,8 +183,8 @@ struct DisplaySettingsRow: View {
                     Text(lang.t("Dim Level"))
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Slider(value: dimLevel, in: 0.1...0.9, step: 0.05)
-                    Text("\(Int(dimLevel.wrappedValue * 100))%")
+                    Slider(value: dimLevel, in: 0.0...1.0, step: 0.05)
+                    Text("\(Int((dimLevel.wrappedValue * 100).rounded()))%")
                         .font(.caption)
                         .monospacedDigit()
                         .frame(width: 35, alignment: .trailing)

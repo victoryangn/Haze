@@ -75,6 +75,13 @@ public final class LanguageManager: ObservableObject {
 
         // About tab
         "Version 1.1.0": "版本 1.1.0",
+
+        // Dim presets
+        "Black": "全黑",
+        "Dark": "较暗",
+        "Medium": "中等",
+        "Light": "较亮",
+        "Bright": "很亮",
         "Dim inactive monitors for distraction-free focus.": "调暗非激活显示器，专注当前屏幕。"
     ]
 }

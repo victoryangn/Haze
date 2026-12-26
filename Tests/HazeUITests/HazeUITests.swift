@@ -141,6 +141,27 @@ final class HazeUITests: XCTestCase {
         XCTAssertEqual(policy.opacity(for: external, isActive: false) ?? 0, 0.85, accuracy: 0.01)
     }
 
+    func test_policy_allows_full_black_and_zero() {
+        let settings = HazeSettings()
+        settings.dimBuiltIn = true
+        let policy = HazeSettingsDimPolicy(settings: settings, dimEverything: false)
+
+        settings.dimLevel = 1.0
+        XCTAssertEqual(policy.opacity(for: external, isActive: false) ?? -1, 1.0, accuracy: 0.01,
+                       "Preset Black should produce a fully opaque (black) overlay")
+
+        settings.dimLevel = 0.0
+        XCTAssertNil(policy.opacity(for: external, isActive: false),
+                     "Dim level 0 (preset Bright) should not create an overlay")
+    }
+
+    func test_dimPreset_nearest() {
+        XCTAssertEqual(DimPreset.nearest(to: 1.0), 1.0)
+        XCTAssertEqual(DimPreset.nearest(to: 0.9), 1.0)
+        XCTAssertEqual(DimPreset.nearest(to: 0.5), 0.5)
+        XCTAssertEqual(DimPreset.nearest(to: 0.05), 0.0)
+    }
+
     func test_policy_dimEverythingDimsActive() {
         let settings = HazeSettings()
         settings.dimBuiltIn = true

@@ -125,7 +125,7 @@ public protocol DimPolicy {
 public struct DefaultDimPolicy: DimPolicy {
     public let opacity: CGFloat
     public init(opacity: CGFloat) {
-        self.opacity = min(max(opacity, 0.1), 0.9)
+        self.opacity = min(max(opacity, 0.0), 1.0)
     }
     public func opacity(for display: DisplayInfo, isActive: Bool) -> CGFloat? {
         isActive ? nil : opacity
@@ -140,7 +140,7 @@ public final class DimController {
     private var overlays: [CGDirectDisplayID: OverlayWindowProtocol] = [:]
 
     public var opacity: CGFloat {
-        didSet { opacity = min(max(opacity, 0.1), 0.9) }
+        didSet { opacity = min(max(opacity, 0.0), 1.0) }
     }
     public var animationDuration: TimeInterval
 
@@ -156,7 +156,7 @@ public final class DimController {
     ) {
         self.displayProvider = displayProvider
         self.overlayFactory = overlayFactory ?? SystemOverlayFactory()
-        self.opacity = min(max(opacity, 0.1), 0.9)
+        self.opacity = min(max(opacity, 0.0), 1.0)
         self.animationDuration = animationDuration
     }
 
