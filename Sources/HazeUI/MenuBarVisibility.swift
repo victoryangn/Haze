@@ -7,7 +7,20 @@ import HazeEngine
 public final class MenuBarVisibility: ObservableObject {
     public static let shared = MenuBarVisibility()
 
-    @Published public var isInserted: Bool = true
+    private var _isInserted: Bool = true
+
+    /// MenuBarExtra(isInserted:) writes this binding back during view updates.
+    /// Publishing unconditionally (like @Published does) re-entered SwiftUI's
+    /// AttributeGraph update and pinned the main thread at 100% CPU, so only
+    /// notify when the value actually changes.
+    public var isInserted: Bool {
+        get { _isInserted }
+        set {
+            guard _isInserted != newValue else { return }
+            _isInserted = newValue
+            objectWillChange.send()
+        }
+    }
 
     private init() {}
 
