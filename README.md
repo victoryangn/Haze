@@ -1,5 +1,7 @@
 # Haze
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 **Dim the distractions.** Haze is a lightweight macOS menu-bar app that
 automatically dims your inactive monitors so the screen you're working on
 stands out. Move your cursor (or focus a window) onto another display and the
