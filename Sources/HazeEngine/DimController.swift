@@ -31,8 +31,15 @@ public final class DimOverlayWindow: NSWindow, OverlayWindowProtocol {
 
     public init(displayID: CGDirectDisplayID, frame: CGRect) {
         self.targetDisplayID = displayID
+        // `frame` comes from CGDisplayBounds (Quartz global coordinates: origin top-left of the primary display, +y down),
+        // while NSWindow(contentRect:) expects AppKit screen coordinates (origin bottom-left of the primary display, +y up).
+        // Passing the Quartz rect straight through puts overlays on the wrong display whenever the secondary display is
+        // positioned above/left of the primary one.
+        let primaryHeight = NSScreen.screens.first(where: { $0.frame.origin == .zero })?.frame.height
+            ?? NSScreen.screens.first?.frame.height
+            ?? frame.maxY
         super.init(
-            contentRect: frame,
+            contentRect: Self.appKitFrame(fromQuartzFrame: frame, primaryHeight: primaryHeight),
             styleMask: .borderless,
             backing: .buffered,
             defer: false
@@ -47,6 +54,17 @@ public final class DimOverlayWindow: NSWindow, OverlayWindowProtocol {
         self.sharingType = .none
         self.collectionBehavior = [.stationary, .canJoinAllSpaces, .fullScreenAuxiliary]
         self.isReleasedWhenClosed = false
+    }
+
+    /// Converts a rect in Quartz global display coordinates (origin top-left of primary, +y down)
+    /// into AppKit screen coordinates (origin bottom-left of primary, +y up).
+    public static func appKitFrame(fromQuartzFrame frame: CGRect, primaryHeight: CGFloat) -> CGRect {
+        CGRect(
+            x: frame.origin.x,
+            y: primaryHeight - frame.origin.y - frame.height,
+            width: frame.width,
+            height: frame.height
+        )
     }
 
     public func fadeIn(to opacity: CGFloat, duration: TimeInterval) {

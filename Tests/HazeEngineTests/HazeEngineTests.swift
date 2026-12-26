@@ -427,3 +427,26 @@ final class InactivityMonitorTests: XCTestCase {
         XCTAssertEqual(lastState, false)
     }
 }
+
+// MARK: - Overlay Coordinate Conversion Tests
+
+final class OverlayCoordinateConversionTests: XCTestCase {
+    func test_quartzFrameAbovePrimary_convertsToPositiveAppKitOrigin() {
+        // Target Mac layout: primary 1920x1200, external 2560x1440 above-left (Quartz y = -1440)
+        let quartz = CGRect(x: -348, y: -1440, width: 2560, height: 1440)
+        let appKit = DimOverlayWindow.appKitFrame(fromQuartzFrame: quartz, primaryHeight: 1200)
+        XCTAssertEqual(appKit, CGRect(x: -348, y: 1200, width: 2560, height: 1440))
+    }
+
+    func test_primaryFrame_isUnchanged() {
+        let quartz = CGRect(x: 0, y: 0, width: 1920, height: 1200)
+        let appKit = DimOverlayWindow.appKitFrame(fromQuartzFrame: quartz, primaryHeight: 1200)
+        XCTAssertEqual(appKit, quartz)
+    }
+
+    func test_quartzFrameBelowPrimary_convertsToNegativeAppKitOrigin() {
+        let quartz = CGRect(x: 0, y: 1200, width: 2560, height: 1440)
+        let appKit = DimOverlayWindow.appKitFrame(fromQuartzFrame: quartz, primaryHeight: 1200)
+        XCTAssertEqual(appKit, CGRect(x: 0, y: -1440, width: 2560, height: 1440))
+    }
+}
