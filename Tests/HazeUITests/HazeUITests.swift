@@ -99,7 +99,7 @@ final class HazeUITests: XCTestCase {
 
         XCTAssertFalse(settings.isEnabled)
         XCTAssertEqual(settings.dimLevel, 0.5, accuracy: 0.01)
-        XCTAssertEqual(settings.delay, 0.15, accuracy: 0.01)
+        XCTAssertEqual(settings.delay, 0.0, accuracy: 0.01)
         XCTAssertFalse(settings.dimBuiltIn)
         XCTAssertFalse(settings.launchAtLogin)
         XCTAssertEqual(settings.inactivityTimeout, 0.0, accuracy: 0.01)

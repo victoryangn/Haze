@@ -183,7 +183,7 @@ public final class FocusTracker {
         // created but receives no events). 4 Hz is negligible CPU.
         stopPolling()
         lastPolledDisplay = currentCursorDisplay()
-        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             let display = self.currentCursorDisplay()
             if display != self.lastPolledDisplay {
