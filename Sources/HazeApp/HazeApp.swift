@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Carbon
 import HazeEngine
 import HazeUI
 
@@ -15,12 +16,6 @@ struct HazeApp: App {
             Image(systemName: "circle.lefthalf.filled")
         }
         .menuBarExtraStyle(.window)
-
-        Settings {
-            SettingsView(settings: appDelegate.viewModel.settings,
-                         displays: appDelegate.viewModel.displays)
-                .frame(minWidth: 450, minHeight: 350)
-        }
     }
 }
 
@@ -28,6 +23,26 @@ struct HazeApp: App {
 /// so the long-lived view model and start/stop logic live in the app delegate.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let viewModel = HazeViewModel()
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // A user launch from Finder / Spotlight / `open` delivers an "open application"
+        // Apple Event, while a launch-at-login (SMAppService) does not. When the menu
+        // bar icon is hidden because no external display is connected, show the
+        // Settings window on such a user launch so the app does not appear "dead".
+        NSAppleEventManager.shared().setEventHandler(
+            self,
+            andSelector: #selector(handleOpenApplicationEvent(_:withReplyEvent:)),
+            forEventClass: AEEventClass(kCoreEventClass),
+            andEventID: AEEventID(kAEOpenApplication)
+        )
+    }
+
+    @objc private func handleOpenApplicationEvent(_ event: NSAppleEventDescriptor, withReplyEvent replyEvent: NSAppleEventDescriptor) {
+        NSLog("HazeDebug: openApplication AppleEvent iconInserted=%d", MenuBarVisibility.shared.isInserted ? 1 : 0)
+        if !MenuBarVisibility.shared.isInserted {
+            showSettingsWindow()
+        }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Menu-bar agent: never show a Dock icon even if launched as a bare binary.
@@ -42,8 +57,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         viewModel.start()
     }
-
     func applicationWillTerminate(_ notification: Notification) {
         viewModel.stop()
+    }
+
+    /// Same behaviour as MonitorControl: opening the app again (Finder / Spotlight /
+    /// `open -a Haze`) always shows the Settings window - essential when the menu bar
+    /// icon is hidden because no external display is connected (Haze is LSUIElement,
+    /// so without this nothing at all would appear). Programmatic opens from
+    /// Shortcuts / Automator workflows are ignored.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        NSLog("HazeDebug: applicationShouldHandleReopen hasVisibleWindows=%d iconInserted=%d", flag ? 1 : 0, MenuBarVisibility.shared.isInserted ? 1 : 0)
+        if let senderBundleIdentifier = currentReopenSenderBundleIdentifier()?.lowercased(),
+           senderBundleIdentifier.contains("workflow") || senderBundleIdentifier.contains("shortcut") {
+            return false
+        }
+        showSettingsWindow()
+        return false
+    }
+
+    private func currentReopenSenderBundleIdentifier() -> String? {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return nil }
+        if let pid = event.attributeDescriptor(forKeyword: keySenderPIDAttr)?.int32Value,
+           let sender = NSRunningApplication(processIdentifier: pid_t(pid)) {
+            return sender.bundleIdentifier
+        }
+        if let pid = event.attributeDescriptor(forKeyword: keyAddressAttr)?.coerce(toDescriptorType: typeKernelProcessID)?.int32Value,
+           let sender = NSRunningApplication(processIdentifier: pid_t(pid)) {
+            return sender.bundleIdentifier
+        }
+        return nil
+    }
+
+    private var settingsWindow: NSWindow?
+    private var settingsHosting: NSHostingController<AnyView>?
+
+    /// Own NSWindow (like MonitorControl's SettingsWindowController). SwiftUI's
+    /// `Settings` scene + showSettingsWindow: did not actually present a window for
+    /// this LSUIElement app on macOS 13.7, so host SettingsView ourselves.
+    private func showSettingsWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        let content = AnyView(
+            SettingsView(settings: viewModel.settings, displays: viewModel.displays)
+                .frame(minWidth: 450, minHeight: 350)
+        )
+        if let window = settingsWindow, let hosting = settingsHosting {
+            hosting.rootView = content
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        let hosting = NSHostingController(rootView: content)
+        let window = NSWindow(contentViewController: hosting)
+        window.title = "Haze"
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        settingsWindow = window
+        settingsHosting = hosting
     }
 }

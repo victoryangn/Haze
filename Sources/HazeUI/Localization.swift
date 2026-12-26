@@ -65,6 +65,7 @@ public final class LanguageManager: ObservableObject {
         "Global Hotkey": "全局快捷键",
         "Press Cmd+Shift+D to toggle dimming": "按 Cmd+Shift+D 开关调暗",
         "Show icon only with external display": "仅连接外接显示器时显示菜单栏图标",
+        "No external display — the menu bar icon is hidden.": "未检测到外接显示器，菜单栏图标已隐藏。",
 
         // Displays tab
         "No displays detected.": "未检测到显示器。",
@@ -75,7 +76,7 @@ public final class LanguageManager: ObservableObject {
         "Off": "关闭",
 
         // About tab
-        "Version 1.3.0": "版本 1.3.0",
+        "Version 1.3.1": "版本 1.3.1",
 
         // Dim presets
         "Black": "全黑",

@@ -43,12 +43,18 @@ public struct SettingsView: View {
 struct GeneralTab: View {
     @ObservedObject var settings: HazeSettings
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var menuBarVisibility = MenuBarVisibility.shared
 
     var body: some View {
         Form {
             Toggle(lang.t("Launch at login"), isOn: $settings.launchAtLogin)
 
             Toggle(lang.t("Show icon only with external display"), isOn: $settings.showOnlyWithExternal)
+            if settings.showOnlyWithExternal && !menuBarVisibility.isInserted {
+                Text(lang.t("No external display — the menu bar icon is hidden."))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
 
             HStack {
                 Text(lang.t("Language"))
@@ -240,7 +246,7 @@ struct AboutTab: View {
             Text("Haze")
                 .font(.title)
                 .fontWeight(.bold)
-            Text(lang.t("Version 1.3.0"))
+            Text(lang.t("Version 1.3.1"))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
             Text(lang.t("Dim inactive monitors for distraction-free focus."))

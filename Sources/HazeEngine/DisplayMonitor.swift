@@ -90,6 +90,11 @@ private func displayReconfigurationCallback(
     let provider = Unmanaged<SystemDisplayProvider>.fromOpaque(userInfo).takeUnretainedValue()
     DispatchQueue.main.async {
         provider.handleReconfiguration()
+        // Like MonitorControl, re-check 1 s later so the display list has settled
+        // after hot-plug / unplug (covers the "only with external display" icon rule).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            provider.handleReconfiguration()
+        }
     }
 }
 
