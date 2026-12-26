@@ -4,6 +4,7 @@ import HazeEngine
 /// Settings window with tabbed interface.
 public struct SettingsView: View {
     @ObservedObject var settings: HazeSettings
+    @ObservedObject private var lang = LanguageManager.shared
     let displays: [DisplayInfo]
 
     public init(settings: HazeSettings, displays: [DisplayInfo]) {
@@ -15,22 +16,22 @@ public struct SettingsView: View {
         TabView {
             GeneralTab(settings: settings)
                 .tabItem {
-                    Label("General", systemImage: "gear")
+                    Label(lang.t("General"), systemImage: "gear")
                 }
 
             DisplaysTab(settings: settings, displays: displays)
                 .tabItem {
-                    Label("Displays", systemImage: "display.2")
+                    Label(lang.t("Displays"), systemImage: "display.2")
                 }
 
             BehaviorTab(settings: settings)
                 .tabItem {
-                    Label("Behavior", systemImage: "brain")
+                    Label(lang.t("Behavior"), systemImage: "brain")
                 }
 
             AboutTab()
                 .tabItem {
-                    Label("About", systemImage: "info.circle")
+                    Label(lang.t("About"), systemImage: "info.circle")
                 }
         }
         .padding(20)
@@ -41,15 +42,29 @@ public struct SettingsView: View {
 
 struct GeneralTab: View {
     @ObservedObject var settings: HazeSettings
+    @ObservedObject private var lang = LanguageManager.shared
 
     var body: some View {
         Form {
-            Toggle("Launch at login", isOn: $settings.launchAtLogin)
+            Toggle(lang.t("Launch at login"), isOn: $settings.launchAtLogin)
+
+            HStack {
+                Text(lang.t("Language"))
+                Spacer()
+                Picker("", selection: $lang.language) {
+                    ForEach(LanguageManager.Language.allCases) { language in
+                        Text(language.label).tag(language)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 180)
+            }
 
             Divider()
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Default Dim Level")
+                Text(lang.t("Default Dim Level"))
                     .font(.subheadline)
                 HStack {
                     Slider(value: $settings.dimLevel, in: 0.1...0.9, step: 0.05)
@@ -60,7 +75,7 @@ struct GeneralTab: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Default Delay")
+                Text(lang.t("Default Delay"))
                     .font(.subheadline)
                 HStack {
                     Slider(value: $settings.delay, in: 0...3, step: 0.25)
@@ -71,7 +86,7 @@ struct GeneralTab: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Fade Duration")
+                Text(lang.t("Fade Duration"))
                     .font(.subheadline)
                 HStack {
                     Slider(value: $settings.fadeDuration, in: 0.1...2.0, step: 0.05)
@@ -84,9 +99,9 @@ struct GeneralTab: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Global Hotkey")
+                Text(lang.t("Global Hotkey"))
                     .font(.subheadline)
-                Text("Press Cmd+Shift+D to toggle dimming")
+                Text(lang.t("Press Cmd+Shift+D to toggle dimming"))
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -99,12 +114,13 @@ struct GeneralTab: View {
 
 struct DisplaysTab: View {
     @ObservedObject var settings: HazeSettings
+    @ObservedObject private var lang = LanguageManager.shared
     let displays: [DisplayInfo]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if displays.isEmpty {
-                Text("No displays detected.")
+                Text(lang.t("No displays detected."))
                     .foregroundColor(.secondary)
             } else {
                 ForEach(displays, id: \.id) { display in
@@ -121,6 +137,7 @@ struct DisplaysTab: View {
 struct DisplaySettingsRow: View {
     let display: DisplayInfo
     @ObservedObject var settings: HazeSettings
+    @ObservedObject private var lang = LanguageManager.shared
 
     var isEnabled: Binding<Bool> {
         Binding(
@@ -150,7 +167,7 @@ struct DisplaySettingsRow: View {
 
             if settings.isDisplayEnabled(display.id) {
                 HStack {
-                    Text("Dim Level")
+                    Text(lang.t("Dim Level"))
                         .font(.caption)
                         .foregroundColor(.secondary)
                     Slider(value: dimLevel, in: 0.1...0.9, step: 0.05)
@@ -168,22 +185,23 @@ struct DisplaySettingsRow: View {
 
 struct BehaviorTab: View {
     @ObservedObject var settings: HazeSettings
+    @ObservedObject private var lang = LanguageManager.shared
 
     var body: some View {
         Form {
-            Toggle("Dim built-in display", isOn: $settings.dimBuiltIn)
+            Toggle(lang.t("Dim built-in display"), isOn: $settings.dimBuiltIn)
 
             Divider()
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Inactivity Timeout")
+                Text(lang.t("Inactivity Timeout"))
                     .font(.subheadline)
-                Text("Dim all screens after a period of inactivity")
+                Text(lang.t("Dim all screens after a period of inactivity"))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 HStack {
                     Slider(value: $settings.inactivityTimeout, in: 0...30, step: 1)
-                    Text(settings.inactivityTimeout == 0 ? "Off" : "\(Int(settings.inactivityTimeout))m")
+                    Text(settings.inactivityTimeout == 0 ? lang.t("Off") : "\(Int(settings.inactivityTimeout))m")
                         .monospacedDigit()
                         .frame(width: 40, alignment: .trailing)
                 }
@@ -196,6 +214,8 @@ struct BehaviorTab: View {
 // MARK: - About Tab
 
 struct AboutTab: View {
+    @ObservedObject private var lang = LanguageManager.shared
+
     var body: some View {
         VStack(spacing: 12) {
             Spacer()
@@ -205,10 +225,10 @@ struct AboutTab: View {
             Text("Haze")
                 .font(.title)
                 .fontWeight(.bold)
-            Text("Version 1.0.0")
+            Text(lang.t("Version 1.0.0"))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
-            Text("Dim inactive monitors for distraction-free focus.")
+            Text(lang.t("Dim inactive monitors for distraction-free focus."))
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)

@@ -5,6 +5,7 @@ import HazeEngine
 public struct MenuBarView: View {
     @ObservedObject var viewModel: HazeViewModel
     @ObservedObject var settings: HazeSettings
+    @ObservedObject private var lang = LanguageManager.shared
     @State private var showSettings = false
 
     public init(viewModel: HazeViewModel) {
@@ -31,7 +32,7 @@ public struct MenuBarView: View {
 
             // Dim level slider
             VStack(alignment: .leading, spacing: 4) {
-                Text("Dim Level")
+                Text(lang.t("Dim Level"))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                 HStack {
@@ -51,7 +52,7 @@ public struct MenuBarView: View {
 
             // Delay slider
             VStack(alignment: .leading, spacing: 4) {
-                Text("Delay")
+                Text(lang.t("Delay"))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                 Slider(value: $settings.delay, in: 0...3, step: 0.25)
@@ -62,7 +63,7 @@ public struct MenuBarView: View {
 
             // Fade duration slider
             VStack(alignment: .leading, spacing: 4) {
-                Text("Fade Duration")
+                Text(lang.t("Fade Duration"))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                 Slider(value: $settings.fadeDuration, in: 0.1...2.0, step: 0.05)
@@ -73,14 +74,31 @@ public struct MenuBarView: View {
 
             Divider()
 
-            // Dim built-in display toggle
-            Toggle("Dim built-in display", isOn: $settings.dimBuiltIn)
-                .font(.subheadline)
+            // Dim built-in display toggle + language picker
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle(lang.t("Dim built-in display"), isOn: $settings.dimBuiltIn)
+                    .font(.subheadline)
+
+                HStack {
+                    Text(lang.t("Language"))
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Picker("", selection: $lang.language) {
+                        ForEach(LanguageManager.Language.allCases) { language in
+                            Text(language.label).tag(language)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 110)
+                }
+            }
 
             // Connected displays
             if viewModel.displays.count > 1 {
                 Divider()
-                Text("Displays")
+                Text(lang.t("Displays"))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
 
@@ -98,7 +116,7 @@ public struct MenuBarView: View {
                 }
                 .buttonStyle(.plain)
                 Spacer()
-                Button("Quit") {
+                Button(lang.t("Quit")) {
                     NSApplication.shared.terminate(nil)
                 }
                 .buttonStyle(.plain)
