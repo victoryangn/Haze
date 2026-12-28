@@ -64,8 +64,14 @@ public final class LanguageManager: ObservableObject {
         "Default Delay": "默认延迟",
         "Global Hotkey": "全局快捷键",
         "Press Cmd+Shift+D to toggle dimming": "按 Cmd+Shift+D 开关调暗",
-        "Show icon only with external display": "仅连接外接显示器时显示菜单栏图标",
+        "Menu bar icon": "菜单栏图标",
+        "Automatic (only with external display)": "自动（仅连接外接显示器时显示）",
+        "Always show": "始终显示",
+        "Always hide": "始终隐藏",
         "No external display — the menu bar icon is hidden.": "未检测到外接显示器，菜单栏图标已隐藏。",
+        "The menu bar icon is hidden. Reopen Haze to show Settings.": "菜单栏图标已隐藏。再次打开 Haze 可显示设置窗口。",
+        "Quit Haze": "退出 Haze",
+        "You can reopen Haze from Finder or Spotlight to show this window.": "可随时从访达或聚焦重新打开 Haze 显示此窗口。",
 
         // Displays tab
         "No displays detected.": "未检测到显示器。",

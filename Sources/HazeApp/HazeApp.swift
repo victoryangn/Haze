@@ -25,10 +25,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let viewModel = HazeViewModel()
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        // A user launch from Finder / Spotlight / `open` delivers an "open application"
-        // Apple Event, while a launch-at-login (SMAppService) does not. When the menu
-        // bar icon is hidden because no external display is connected, show the
-        // Settings window on such a user launch so the app does not appear "dead".
+        // A user launch from Finder / Launchpad / Spotlight / `open` delivers an "open
+        // application" Apple Event, while a launch-at-login (SMAppService) does not.
+        // On a manual launch always show the Settings window (whatever the menu bar
+        // icon mode), so the app never appears "dead"; login launches stay silent.
         NSAppleEventManager.shared().setEventHandler(
             self,
             andSelector: #selector(handleOpenApplicationEvent(_:withReplyEvent:)),
@@ -44,10 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // because no external display is connected.
         let launchedAsLoginItem = event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         NSLog("HazeDebug: openApplication AppleEvent iconInserted=%d loginItem=%d", MenuBarVisibility.shared.isInserted ? 1 : 0, launchedAsLoginItem ? 1 : 0)
-        if launchedAsLoginItem {
-            return
-        }
-        if !MenuBarVisibility.shared.isInserted {
+        // Any manual launch (Finder / Launchpad / Spotlight / `open`) shows Settings,
+        // regardless of the menu bar icon mode or whether an external display is connected;
+        // a login-item launch stays silent.
+        if LaunchPresentation.shouldShowSettingsOnOpen(launchedAsLoginItem: launchedAsLoginItem) {
             showSettingsWindow()
         }
     }
@@ -76,11 +76,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shortcuts / Automator workflows are ignored.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         NSLog("HazeDebug: applicationShouldHandleReopen hasVisibleWindows=%d iconInserted=%d", flag ? 1 : 0, MenuBarVisibility.shared.isInserted ? 1 : 0)
-        if let senderBundleIdentifier = currentReopenSenderBundleIdentifier()?.lowercased(),
-           senderBundleIdentifier.contains("workflow") || senderBundleIdentifier.contains("shortcut") {
-            return false
+        if LaunchPresentation.shouldShowSettingsOnReopen(senderBundleIdentifier: currentReopenSenderBundleIdentifier()) {
+            showSettingsWindow()
         }
-        showSettingsWindow()
         return false
     }
 
@@ -107,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         let content = AnyView(
             SettingsView(settings: viewModel.settings, displays: viewModel.displays)
-                .frame(minWidth: 450, minHeight: 350)
+                .frame(minWidth: 450, minHeight: 520)
         )
         if let window = settingsWindow, let hosting = settingsHosting {
             hosting.rootView = content

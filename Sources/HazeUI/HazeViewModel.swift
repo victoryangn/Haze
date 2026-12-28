@@ -170,11 +170,11 @@ public final class HazeViewModel: ObservableObject {
         }
     }
 
-    /// Show the menu bar extra always, or only while an external (non built-in)
-    /// display is connected (like MonitorControl's "Only when external display is present").
+    /// Show the menu bar extra according to the user's chosen policy: automatic
+    /// (only while an external, non built-in display is connected), always, or hidden.
     func updateMenuBarVisibility() {
         let shouldShow = MenuBarVisibility.shouldShow(
-            showOnlyWithExternal: settings.showOnlyWithExternal,
+            mode: settings.menuBarIconMode,
             displays: displays
         )
         if MenuBarVisibility.shared.isInserted != shouldShow {
@@ -184,6 +184,8 @@ public final class HazeViewModel: ObservableObject {
 
     /// Push latest settings into the engine + re-apply dimming.
     private func applyCurrentSettings() {
+        // Keep the menu bar icon policy in sync even before `start()` runs.
+        updateMenuBarVisibility()
         guard isRunning else { return }
         focusTracker.dimmingDelay = settings.delay
         inactivityMonitor.timeout = settings.inactivityTimeout * 60

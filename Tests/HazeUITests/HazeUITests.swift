@@ -9,6 +9,7 @@ final class HazeUITests: XCTestCase {
         // Clear persisted settings between tests
         let keys = ["haze.enabled", "haze.dimLevel", "haze.delay", "haze.dimBuiltIn",
                      "haze.launchAtLogin", "haze.inactivityTimeout",
+                     "haze.menuBarIconMode", "haze.showOnlyWithExternal",
                      "haze.displayEnabled", "haze.displayDimLevel"]
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)
@@ -151,6 +152,164 @@ final class HazeUITests: XCTestCase {
         XCTAssertFalse(MenuBarVisibility.shouldShow(showOnlyWithExternal: true, displays: [builtIn]))
         // Setting on -> show again as soon as an external display is present.
         XCTAssertTrue(MenuBarVisibility.shouldShow(showOnlyWithExternal: true, displays: [builtIn, external]))
+    }
+
+    func test_menuBarVisibility_modesPureRule() {
+        // .auto: only when an external display is present.
+        XCTAssertFalse(MenuBarVisibility.shouldShow(mode: .auto, displays: [builtIn]))
+        XCTAssertFalse(MenuBarVisibility.shouldShow(mode: .auto, displays: []))
+        XCTAssertTrue(MenuBarVisibility.shouldShow(mode: .auto, displays: [builtIn, external]))
+        XCTAssertTrue(MenuBarVisibility.shouldShow(mode: .auto, displays: [external]))
+        // .always: shown even with only the built-in display (or none).
+        XCTAssertTrue(MenuBarVisibility.shouldShow(mode: .always, displays: [builtIn]))
+        XCTAssertTrue(MenuBarVisibility.shouldShow(mode: .always, displays: []))
+        XCTAssertTrue(MenuBarVisibility.shouldShow(mode: .always, displays: [builtIn, external]))
+        // .hidden: never shown, even with an external display.
+        XCTAssertFalse(MenuBarVisibility.shouldShow(mode: .hidden, displays: [builtIn]))
+        XCTAssertFalse(MenuBarVisibility.shouldShow(mode: .hidden, displays: [builtIn, external]))
+    }
+
+    func test_menuBarIconMode_defaultsToAuto() {
+        let settings = HazeSettings()
+        XCTAssertEqual(settings.menuBarIconMode, .auto,
+                       "Missing key must default to automatic (external display only)")
+        XCTAssertTrue(settings.showOnlyWithExternal)
+    }
+
+    func test_menuBarIconMode_persists() {
+        let settings = HazeSettings()
+        settings.menuBarIconMode = .hidden
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "haze.menuBarIconMode"), "hidden")
+        XCTAssertFalse(settings.showOnlyWithExternal)
+
+        let reloaded = HazeSettings()
+        XCTAssertEqual(reloaded.menuBarIconMode, .hidden)
+    }
+
+    func test_menuBarIconMode_migratesLegacyTrueToAuto() {
+        UserDefaults.standard.set(true, forKey: "haze.showOnlyWithExternal")
+        let settings = HazeSettings()
+        XCTAssertEqual(settings.menuBarIconMode, .auto,
+                       "Legacy showOnlyWithExternal=true must migrate to .auto")
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "haze.menuBarIconMode"), "auto")
+        XCTAssertNil(UserDefaults.standard.object(forKey: "haze.showOnlyWithExternal"),
+                     "Legacy key should be cleaned up after migration")
+    }
+
+    func test_menuBarIconMode_migratesLegacyFalseToAlways() {
+        UserDefaults.standard.set(false, forKey: "haze.showOnlyWithExternal")
+        let settings = HazeSettings()
+        XCTAssertEqual(settings.menuBarIconMode, .always,
+                       "Legacy showOnlyWithExternal=false must migrate to .always")
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "haze.menuBarIconMode"), "always")
+        XCTAssertNil(UserDefaults.standard.object(forKey: "haze.showOnlyWithExternal"))
+    }
+
+    func test_menuBarIconMode_newKeyWinsOverLegacy() {
+        UserDefaults.standard.set("hidden", forKey: "haze.menuBarIconMode")
+        UserDefaults.standard.set(false, forKey: "haze.showOnlyWithExternal")
+        let settings = HazeSettings()
+        XCTAssertEqual(settings.menuBarIconMode, .hidden)
+        XCTAssertNil(UserDefaults.standard.object(forKey: "haze.showOnlyWithExternal"))
+    }
+
+    func test_menuBarIconMode_resolvePureRule() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "haze.menuBarIconMode")
+        defaults.removeObject(forKey: "haze.showOnlyWithExternal")
+        XCTAssertEqual(HazeSettings.resolveMenuBarIconMode(defaults: defaults), .auto)
+        defaults.set(true, forKey: "haze.showOnlyWithExternal")
+        XCTAssertEqual(HazeSettings.resolveMenuBarIconMode(defaults: defaults), .auto)
+        defaults.set(false, forKey: "haze.showOnlyWithExternal")
+        XCTAssertEqual(HazeSettings.resolveMenuBarIconMode(defaults: defaults), .always)
+        defaults.set("always", forKey: "haze.menuBarIconMode")
+        XCTAssertEqual(HazeSettings.resolveMenuBarIconMode(defaults: defaults), .always)
+        defaults.set("not-a-mode", forKey: "haze.menuBarIconMode")
+        XCTAssertEqual(HazeSettings.resolveMenuBarIconMode(defaults: defaults), .always,
+                       "Invalid new value falls back to legacy migration")
+    }
+
+    func test_launchPresentation_shouldShowSettingsOnOpen() {
+        XCTAssertTrue(LaunchPresentation.shouldShowSettingsOnOpen(launchedAsLoginItem: false),
+                      "Manual launch always shows Settings")
+        XCTAssertFalse(LaunchPresentation.shouldShowSettingsOnOpen(launchedAsLoginItem: true),
+                       "Launch at login stays silent")
+    }
+
+    func test_launchPresentation_shouldShowSettingsOnReopen() {
+        XCTAssertTrue(LaunchPresentation.shouldShowSettingsOnReopen(senderBundleIdentifier: nil))
+        XCTAssertTrue(LaunchPresentation.shouldShowSettingsOnReopen(senderBundleIdentifier: "com.apple.finder"))
+        XCTAssertFalse(LaunchPresentation.shouldShowSettingsOnReopen(senderBundleIdentifier: "com.apple.Automator.WorkflowService"))
+        XCTAssertFalse(LaunchPresentation.shouldShowSettingsOnReopen(senderBundleIdentifier: "com.apple.shortcuts"))
+    }
+
+    func test_menuBarVisibility_alwaysAndHiddenModes() {
+        let settings = HazeSettings()
+        let provider = MockDisplayProvider()
+        provider.displays = [DisplayInfo(id: 1, frame: .zero, name: "Main", isBuiltIn: true)]
+        let viewModel = HazeViewModel(settings: settings, displayProvider: provider)
+
+        // Default .auto with only built-in -> hidden.
+        XCTAssertFalse(MenuBarVisibility.shared.isInserted)
+
+        // Switch to .always -> shown immediately even without external display.
+        settings.menuBarIconMode = .always
+        viewModel.updateMenuBarVisibility()
+        XCTAssertTrue(MenuBarVisibility.shared.isInserted)
+
+        // Switch to .hidden -> hidden even when an external display is present.
+        provider.displays = [
+            DisplayInfo(id: 1, frame: .zero, name: "Main", isBuiltIn: true),
+            DisplayInfo(id: 2, frame: .zero, name: "External", isBuiltIn: false)
+        ]
+        viewModel.displayMonitor.refresh()
+        XCTAssertTrue(MenuBarVisibility.shared.isInserted)
+        settings.menuBarIconMode = .hidden
+        viewModel.updateMenuBarVisibility()
+        XCTAssertFalse(MenuBarVisibility.shared.isInserted)
+        // Displays changing while hidden keeps the icon hidden.
+        provider.displays = [DisplayInfo(id: 1, frame: .zero, name: "Main", isBuiltIn: true)]
+        viewModel.displayMonitor.refresh()
+        XCTAssertFalse(MenuBarVisibility.shared.isInserted)
+
+        // Back to .auto: follows displays again.
+        settings.menuBarIconMode = .auto
+        viewModel.updateMenuBarVisibility()
+        XCTAssertFalse(MenuBarVisibility.shared.isInserted)
+        provider.displays = [
+            DisplayInfo(id: 1, frame: .zero, name: "Main", isBuiltIn: true),
+            DisplayInfo(id: 2, frame: .zero, name: "External", isBuiltIn: false)
+        ]
+        viewModel.displayMonitor.refresh()
+        XCTAssertTrue(MenuBarVisibility.shared.isInserted)
+
+        // Leave the shared singleton in its default visible state for other tests.
+        MenuBarVisibility.shared.isInserted = true
+    }
+
+    func test_menuBarIconMode_switchTakesEffectViaDefaultsNotification() {
+        let settings = HazeSettings()
+        let provider = MockDisplayProvider()
+        provider.displays = [DisplayInfo(id: 1, frame: .zero, name: "Main", isBuiltIn: true)]
+        let viewModel = HazeViewModel(settings: settings, displayProvider: provider)
+        XCTAssertFalse(MenuBarVisibility.shared.isInserted)
+
+        // The @AppStorage write path used by the Settings picker posts
+        // UserDefaults.didChangeNotification, which the view model observes.
+        settings.menuBarIconMode = .always
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertTrue(MenuBarVisibility.shared.isInserted)
+
+        settings.menuBarIconMode = .hidden
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertFalse(MenuBarVisibility.shared.isInserted)
+
+        settings.menuBarIconMode = .auto
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertFalse(MenuBarVisibility.shared.isInserted)
+
+        MenuBarVisibility.shared.isInserted = true
+        withExtendedLifetime(viewModel) {}
     }
 
     func test_menuBarVisibility_followsDisplays() {

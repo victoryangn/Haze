@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import HazeEngine
 
 /// Settings window with tabbed interface.
@@ -34,6 +35,26 @@ public struct SettingsView: View {
                     Label(lang.t("About"), systemImage: "info.circle")
                 }
         }
+        // Explicit Quit affordance, visible on every tab: when the menu bar icon
+        // is hidden (LSUIElement app with no Dock icon) the Settings window must
+        // still offer an obvious way out; ⌘Q is bound too.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                HStack {
+                    Text(lang.t("You can reopen Haze from Finder or Spotlight to show this window."))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Button(lang.t("Quit Haze")) {
+                        NSApplication.shared.terminate(nil)
+                    }
+                    .keyboardShortcut("q", modifiers: .command)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+            }
+        }
         .padding(20)
     }
 }
@@ -49,11 +70,28 @@ struct GeneralTab: View {
         Form {
             Toggle(lang.t("Launch at login"), isOn: $settings.launchAtLogin)
 
-            Toggle(lang.t("Show icon only with external display"), isOn: $settings.showOnlyWithExternal)
-            if settings.showOnlyWithExternal && !menuBarVisibility.isInserted {
-                Text(lang.t("No external display — the menu bar icon is hidden."))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(lang.t("Menu bar icon"))
+                    .font(.subheadline)
+                Picker("", selection: $settings.menuBarIconMode) {
+                    Text(lang.t("Automatic (only with external display)"))
+                        .tag(MenuBarIconMode.auto)
+                    Text(lang.t("Always show"))
+                        .tag(MenuBarIconMode.always)
+                    Text(lang.t("Always hide"))
+                        .tag(MenuBarIconMode.hidden)
+                }
+                .labelsHidden()
+                .pickerStyle(.radioGroup)
+                if settings.menuBarIconMode == .auto && !menuBarVisibility.isInserted {
+                    Text(lang.t("No external display — the menu bar icon is hidden."))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else if settings.menuBarIconMode == .hidden {
+                    Text(lang.t("The menu bar icon is hidden. Reopen Haze to show Settings."))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
             }
 
             HStack {
@@ -126,6 +164,7 @@ struct GeneralTab: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+
         }
         .padding()
     }

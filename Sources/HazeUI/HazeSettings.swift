@@ -13,7 +13,52 @@ public final class HazeSettings: ObservableObject {
     @AppStorage("haze.dimBuiltIn") public var dimBuiltIn: Bool = false
     @AppStorage("haze.launchAtLogin") public var launchAtLogin: Bool = false
     @AppStorage("haze.inactivityTimeout") public var inactivityTimeout: Double = 0.0
-    @AppStorage("haze.showOnlyWithExternal") public var showOnlyWithExternal: Bool = false
+    public static let menuBarIconModeKey = "haze.menuBarIconMode"
+    public static let legacyShowOnlyWithExternalKey = "haze.showOnlyWithExternal"
+
+    /// Menu bar icon visibility policy. Persisted to UserDefaults under
+    /// `haze.menuBarIconMode`; `@Published` guarantees SwiftUI + the view model
+    /// observe changes immediately (unlike @AppStorage on an ObservableObject).
+    @Published public var menuBarIconMode: MenuBarIconMode = .auto {
+        didSet {
+            guard oldValue != menuBarIconMode else { return }
+            UserDefaults.standard.set(menuBarIconMode.rawValue, forKey: Self.menuBarIconModeKey)
+        }
+    }
+
+    /// Legacy view of `menuBarIconMode`: true means `.auto` (only with external
+    /// display), false means `.always`. Kept so older call sites keep compiling.
+    public var showOnlyWithExternal: Bool {
+        get { menuBarIconMode == .auto }
+        set { menuBarIconMode = newValue ? .auto : .always }
+    }
+
+    /// Pure resolution rule (exposed for tests): use the new key when present;
+    /// otherwise migrate the legacy `haze.showOnlyWithExternal` Bool (true -> .auto,
+    /// false -> .always); if neither key exists default to .auto.
+    public static func resolveMenuBarIconMode(defaults: UserDefaults = .standard) -> MenuBarIconMode {
+        if let raw = defaults.string(forKey: menuBarIconModeKey),
+           let stored = MenuBarIconMode(rawValue: raw) {
+            return stored
+        }
+        if let legacy = defaults.object(forKey: legacyShowOnlyWithExternalKey) as? Bool {
+            return legacy ? .auto : .always
+        }
+        return .auto
+    }
+
+    /// Resolve and persist the mode, cleaning up the legacy key after migration.
+    @discardableResult
+    public static func migrateMenuBarIconModeIfNeeded(defaults: UserDefaults = .standard) -> MenuBarIconMode {
+        let mode = resolveMenuBarIconMode(defaults: defaults)
+        if defaults.string(forKey: menuBarIconModeKey) != mode.rawValue {
+            defaults.set(mode.rawValue, forKey: menuBarIconModeKey)
+        }
+        if defaults.object(forKey: legacyShowOnlyWithExternalKey) != nil {
+            defaults.removeObject(forKey: legacyShowOnlyWithExternalKey)
+        }
+        return mode
+    }
 
     // MARK: - Per-Display Overrides
 
@@ -26,6 +71,9 @@ public final class HazeSettings: ObservableObject {
     }
 
     public init() {
+        // Migrate the legacy `haze.showOnlyWithExternal` Bool before anything reads
+        // the mode, then keep the resolved value in sync with UserDefaults.
+        self.menuBarIconMode = Self.migrateMenuBarIconModeIfNeeded()
         loadDisplayEnabled()
         loadDisplayDimLevel()
     }
